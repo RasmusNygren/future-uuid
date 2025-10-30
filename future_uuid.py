@@ -28,6 +28,9 @@ class UUID(uuid.UUID):
             time_hi = self.int >> 96
             time_lo = (self.int >> 64) & 0x0FFF
             return time_hi << 28 | (self.time_mid << 12) | time_lo
+        elif self.version == 7:
+            # unix_ts_ms (48) | ... (80)
+            return self.int >> 80
         else:
             # time_lo (32) | time_mid (16) | ver (4) | time_hi (12) | ... (64)
             return super().time

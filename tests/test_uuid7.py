@@ -202,3 +202,105 @@ def test_uuid7_overflow_counter():
         assert (u.int >> 64) & 0xFFF == new_counter_hi
         assert (u.int >> 32) & 0x3FFF_FFFF == new_counter_lo
         assert u.int & 0xFFFF_FFFF == tail
+
+
+def test_uuid7_time_property():
+    timestamp_ns = 1672533296_123_456_789
+    counter_hi = random.getrandbits(11)
+    counter_lo = random.getrandbits(30)
+    counter = (counter_hi << 30) | counter_lo
+    tail = random.getrandbits(32)
+    random_bits = counter << 32 | tail
+    random_data = random_bits.to_bytes(10, byteorder="big")
+
+    with (
+        mock.patch.multiple(
+            future_uuid,
+            _last_timestamp_v7=None,
+            _last_counter_v7=0,
+        ),
+        mock.patch("time.time_ns", return_value=timestamp_ns),
+        mock.patch("os.urandom", return_value=random_data),
+    ):
+        u = future_uuid.uuid7()
+        result = u.time
+
+    expected = timestamp_ns // 1_000_000
+    assert result == expected
+
+
+def test_uuid7_time_property_extracts_top_48_bits():
+    timestamp_ms = 0x017F22E279B0
+    timestamp_ns = timestamp_ms * 1_000_000
+    counter_hi = 0xCC3
+    counter_lo = 0x18C4DC0C0
+    counter = (counter_hi << 30) | counter_lo
+    tail = 0xC07398F
+    random_bits = counter << 32 | tail
+    random_data = random_bits.to_bytes(10, byteorder="big")
+
+    with (
+        mock.patch.multiple(
+            future_uuid,
+            _last_timestamp_v7=None,
+            _last_counter_v7=0,
+        ),
+        mock.patch("time.time_ns", return_value=timestamp_ns),
+        mock.patch("os.urandom", return_value=random_data),
+    ):
+        u = future_uuid.uuid7()
+        result = u.time
+
+    expected = timestamp_ms
+    assert result == expected
+
+
+def test_uuid7_time_property_max_value():
+    max_timestamp_ms = (1 << 48) - 1
+    timestamp_ns = max_timestamp_ms * 1_000_000
+    counter_hi = random.getrandbits(11)
+    counter_lo = random.getrandbits(30)
+    counter = (counter_hi << 30) | counter_lo
+    tail = random.getrandbits(32)
+    random_bits = counter << 32 | tail
+    random_data = random_bits.to_bytes(10, byteorder="big")
+
+    with (
+        mock.patch.multiple(
+            future_uuid,
+            _last_timestamp_v7=None,
+            _last_counter_v7=0,
+        ),
+        mock.patch("time.time_ns", return_value=timestamp_ns),
+        mock.patch("os.urandom", return_value=random_data),
+    ):
+        u = future_uuid.uuid7()
+        result = u.time
+
+    expected = max_timestamp_ms
+    assert result == expected
+
+
+def test_uuid7_time_property_zero_timestamp():
+    timestamp_ns = 0
+    counter_hi = random.getrandbits(11)
+    counter_lo = random.getrandbits(30)
+    counter = (counter_hi << 30) | counter_lo
+    tail = random.getrandbits(32)
+    random_bits = counter << 32 | tail
+    random_data = random_bits.to_bytes(10, byteorder="big")
+
+    with (
+        mock.patch.multiple(
+            future_uuid,
+            _last_timestamp_v7=None,
+            _last_counter_v7=0,
+        ),
+        mock.patch("time.time_ns", return_value=timestamp_ns),
+        mock.patch("os.urandom", return_value=random_data),
+    ):
+        u = future_uuid.uuid7()
+        result = u.time
+
+    expected = 0
+    assert result == expected
